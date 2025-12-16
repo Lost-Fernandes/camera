@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overlay Vertical Profissional</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg:#000; --panel:rgba(15,23,42,.85);
+    --accent:#00e5ff; --text:#fff;
+}
+body { margin:0; background:var(--bg); color:var(--text); font-family:Inter; overflow:hidden; }
+.overlay { height:100vh; display:grid; grid-template-rows:1fr auto auto auto; }
+.camera { position:relative; }
+video { width:100%; height:100%; object-fit:cover; }
+
+.logo { position:absolute; top:16px; left:16px; width:70px; animation:fadeLogo 1.5s forwards; opacity:0; }
+@keyframes fadeLogo { to{opacity:1} }
+
+.qr { position:absolute; bottom:20px; right:20px; background:#fff; padding:6px; border-radius:12px; }
+.qr img { width:90px; }
+
+.rec-indicator {
+    position:absolute; top:16px; right:16px;
+    display:none; align-items:center; gap:8px;
+    font-weight:600;
+}
+.rec-dot {
+    width:12px; height:12px; background:red;
+    border-radius:50%; animation:blink 1s infinite;
+}
+@keyframes blink { 50%{opacity:.2} }
+
+.timer {
+    position:absolute; top:50px; right:16px;
+    font-size:14px;
+}
+
+.ticker { background:var(--panel); border-top:3px solid var(--accent); overflow:hidden; }
+.ticker span { display:inline-block; padding:14px 0; animation:scroll 15s linear infinite; }
+@keyframes scroll { from{transform:translateX(100%)} to{transform:translateX(-100%)} }
+
+.controls, .record-controls {
+    background:var(--panel); display:flex;
+    justify-content:space-around; padding:10px;
+}
+.controls button, .record-controls button {
+    border-radius:8px; padding:8px 14px; font-weight:600;
+}
+.start{background:#22c55e} .pause{background:#facc15}
+.stop{background:#ef4444;color:#fff}
+.mic{background:#38bdf8}
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+<div class="camera">
+    <video id="video" autoplay muted playsinline></video>
+    <img class="logo" src="./lion.webp">
+    <div class="qr"><img src="./Qrcod.jpg"></div>
+
+    <div class="rec-indicator" id="rec">
+        <div class="rec-dot"></div> REC
+    </div>
+    <div class="timer" id="timer">00:00</div>
+</div>
+
+<div class="ticker">
+<span>Seja bem-vindo ao nosso canal • Acesse: Instagram.pascoalfernandescosta</span>
+</div>
+
+<div class="controls">
+<button onclick="tema('escuro')">Escuro</button>
+<button onclick="tema('claro')">Claro</button>
+<button onclick="tema('corporate')">Corporate</button>
+</div>
+
+<div class="record-controls">
+<button class="start" onclick="startRec()">▶ Iniciar</button>
+<button class="pause" onclick="pauseRec()">⏸ Pausar</button>
+<button class="stop" onclick="stopRec()">⏹ Encerrar</button>
+<button class="mic" onclick="toggleMic()">🎙 Mic</button>
+</div>
+</div>
+
+<script>
+let stream, recorder, chunks=[], micOn=true;
+let startTime, timerInt;
+
+async function init(){
+stream = await navigator.mediaDevices.getUserMedia({
+video:{facingMode:"environment"}, audio:true
+});
+video.srcObject = stream;
+}
+function tema(t){ document.body.className=t }
+
+function startRec(){
+chunks=[];
+recorder = new MediaRecorder(stream, { mimeType:'video/webm' });
+recorder.ondataavailable=e=>chunks.push(e.data);
+recorder.onstop=save;
+recorder.start();
+document.getElementById('rec').style.display='flex';
+startTime=Date.now();
+timerInt=setInterval(updateTimer,1000);
+}
+
+function pauseRec(){
+if(recorder.state==='recording'){ recorder.pause(); }
+else if(recorder.state==='paused'){ recorder.resume(); }
+}
+
+function stopRec(){
+recorder.stop();
+clearInterval(timerInt);
+document.getElementById('rec').style.display='none';
+document.getElementById('timer').innerText='00:00';
+}
+
+function save(){
+const blob=new Blob(chunks,{type:'video/webm'});
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='video-overlay.webm';
+a.click();
+}
+
+function toggleMic(){
+micOn=!micOn;
+stream.getAudioTracks().forEach(t=>t.enabled=micOn);
+}
+
+function updateTimer(){
+const s=Math.floor((Date.now()-startTime)/1000);
+const m=String(Math.floor(s/60)).padStart(2,'0');
+const ss=String(s%60).padStart(2,'0');
+timer.innerText=`${m}:${ss}`;
+}
+
+init();
+</script>
+
+</body>
+</html>
